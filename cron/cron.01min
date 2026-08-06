@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# Somfy TaHoma Connect Scheduler
+# Der Scheduler prüft das Intervall aus somfy.cfg.
+# Die eigentliche Protokollierung erfolgt über logger.pm.
+
+/usr/bin/perl \
+    /opt/loxberry/bin/plugins/somfy_tahoma_connect/somfy_scheduler.pl \
+    >/dev/null 2>&1
+
+exit 0

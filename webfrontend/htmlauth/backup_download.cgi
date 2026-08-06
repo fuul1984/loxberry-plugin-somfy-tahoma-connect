@@ -1,0 +1,2 @@
+#!/usr/bin/perl
+use strict;use warnings;use JSON::PP qw(encode_json decode_json);use config;my$DATA='/opt/loxberry/data/plugins/somfy_tahoma_connect';my$cfg=config::read_config()||{};my$sel={};if(open my$f,'<',"$DATA/udp_selection.json"){local$/;eval{$sel=decode_json(<$f>)};close$f}my$out={format=>'somfy-tahoma-connect-backup',version=>1,config=>$cfg,udp_selection=>$sel};print "Content-Type: application/json\r\nContent-Disposition: attachment; filename=Somfy_TaHoma_Backup.json\r\n\r\n";print encode_json($out);

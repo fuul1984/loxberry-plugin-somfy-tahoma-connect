@@ -1,0 +1,144 @@
+====== Somfy TaHoma Connect ======
+
+Somfy TaHoma Connect verbindet eine Somfy TaHoma Switch über die lokale Developer API mit LoxBerry und Loxone.
+
+===== Funktionen =====
+
+  * Lokale TaHoma API ohne Cloud-Zugriff
+  * Geräte und Zustände lesen
+  * Ausgewählte Werte per UDP an Loxone senden
+  * Heartbeat ''Somfy.Heartbeat=1/0''
+  * Gerätesteuerung über Loxone HTTP-Ausgänge
+  * HTTP oder HTTPS für generierte Befehle wählbar
+  * CSV-Export für Loxone
+  * Backup und Restore
+  * Update-sichere Einstellungen und UDP-Auswahl
+
+===== Voraussetzungen =====
+
+  * LoxBerry
+  * Somfy TaHoma Switch mit aktiviertem Developer Mode
+  * Lokaler Developer-Token
+  * Loxone Miniserver für UDP und optionale Steuerbefehle
+
+===== Developer-Token =====
+
+In der TaHoma by Somfy App den Developer Mode aktivieren und einen Token erzeugen. Der Token wird nur einmal angezeigt und muss direkt gespeichert werden.
+
+===== Installation =====
+
+  - Plugin-ZIP über die LoxBerry Pluginverwaltung installieren.
+  - Somfy TaHoma Connect öffnen.
+  - Unter **Einstellungen** Host/IP, Port 8443 und Token eintragen.
+  - SSL-Prüfung bei der lokalen API normalerweise zunächst deaktivieren.
+  - Einstellungen speichern und **Jetzt lesen** ausführen.
+
+===== Einstellungen =====
+
+==== TaHoma API ====
+
+  * **TaHoma Host/IP:** ohne Protokoll eingeben
+  * **Port:** normalerweise 8443
+  * **Developer-Token:** lokaler API-Token
+  * **SSL-Prüfung:** bei eigener Zertifikatskette meist deaktiviert
+  * **API-Timeout:** maximale Wartezeit pro Anfrage
+
+==== Loxone UDP ====
+
+  * UDP aktivieren
+  * Miniserver aus der LoxBerry-Grundkonfiguration auswählen
+  * Alternativ manuelle Ziel-IP
+  * UDP-Port und Präfix
+  * Sendemodus: alle ausgewählten Werte oder nur Änderungen
+
+==== Loxone Beispielbefehle: HTTP oder HTTPS ====
+
+Unter **Einstellungen -> Loxone Beispielbefehle** wird festgelegt, wie die Befehls-URLs erzeugt werden.
+
+  * **HTTPS (empfohlen):** verwenden, wenn LoxBerry über HTTPS erreichbar ist
+  * **HTTP:** verwenden, wenn LoxBerry bewusst nur über HTTP betrieben wird
+  * **LoxBerry Hostname oder IP:** zum Beispiel ''loxberry.local'' oder ''192.168.2.10''
+
+Protokoll und Host werden gemeinsam verwendet für:
+
+  * Loxone-Beispielbefehle auf der Seite **Steuerung**
+  * CSV-Datei auf der Seite **Loxone-Export**
+
+Benutzername und Passwort werden **nicht gespeichert**. In den URLs bleiben Platzhalter:
+
+<code>https://<BENUTZER>:<PASSWORT>@loxberry.local/admin/plugins/somfy_tahoma_connect/control_exec.cgi?...</code>
+
+Bei HTTP lautet der Anfang entsprechend:
+
+<code>http://<BENUTZER>:<PASSWORT>@loxberry.local/admin/plugins/somfy_tahoma_connect/control_exec.cgi?...</code>
+
+Mit **Konfigurierte Basisadresse testen** kann geprüft werden, ob der LoxBerry-Webserver unter der gewählten Adresse erreichbar ist. HTTP-Status 200, 301, 401 oder 403 bestätigt die Erreichbarkeit.
+
+===== UDP-Konfiguration =====
+
+Nach **Jetzt lesen** werden alle Geräte mit Zuständen angezeigt. Jeder State kann einzeln aktiviert oder deaktiviert werden. Die Auswahl bleibt bei Updates erhalten.
+
+===== Heartbeat =====
+
+Nach einem erfolgreichen kompletten Lauf wird gesendet:
+
+<code>Somfy.Heartbeat=1</code>
+
+Bei einem Fehler wird gesendet:
+
+<code>Somfy.Heartbeat=0</code>
+
+===== Gerätesteuerung =====
+
+Je nach Gerät werden Öffnen, Schliessen, Stop, my und Position angeboten. Unter jedem steuerbaren Gerät befinden sich kopierbare Loxone-Beispielbefehle.
+
+Beispiel für Öffnen:
+
+<code>https://<BENUTZER>:<PASSWORT>@loxberry.local/admin/plugins/somfy_tahoma_connect/control_exec.cgi?device=io%3A%2F%2F...&command=open</code>
+
+Beispiel für Position 50 Prozent:
+
+<code>https://<BENUTZER>:<PASSWORT>@loxberry.local/admin/plugins/somfy_tahoma_connect/control_exec.cgi?device=io%3A%2F%2F...&command=setClosure&position=50</code>
+
+===== Loxone-Export =====
+
+Der CSV-Export enthält:
+
+  * ausgewählte UDP-Werte
+  * Heartbeat
+  * verfügbare Steuerbefehle
+  * die unter Einstellungen gewählte HTTP-/HTTPS-Basisadresse
+
+===== Backup und Restore =====
+
+Backup sichert Konfiguration und UDP-Auswahl. Restore stellt beide wieder her. Token und Einstellungen bleiben außerdem bei normalen Plugin-Updates erhalten.
+
+===== Scheduler =====
+
+Der Cron startet den Scheduler jede Minute. Der Scheduler prüft das konfigurierte Intervall, verhindert parallele Läufe und wiederholt fehlgeschlagene Läufe beim nächsten Cron-Aufruf.
+
+===== Fehlerbehebung =====
+
+==== Timeout ====
+
+Firewall, IP-Adresse und TCP-Port 8443 prüfen.
+
+==== Zertifikatsfehler ====
+
+SSL-Prüfung für die lokale TaHoma API deaktivieren oder die passende CA installieren.
+
+==== Keine UDP-Werte ====
+
+UDP aktivieren, Miniserver/Port prüfen und gewünschte States in der UDP-Konfiguration auswählen.
+
+==== Loxone-Befehl funktioniert nicht ====
+
+  * HTTP/HTTPS passend zum LoxBerry-Webserver wählen
+  * Hostname/IP testen
+  * Benutzer und Passwort in der URL ersetzen
+  * Loxone muss den LoxBerry erreichen können
+  * Bei HTTPS muss Loxone das verwendete Zertifikat akzeptieren
+
+===== Version =====
+
+Aktueller Stand: **0.5.2**

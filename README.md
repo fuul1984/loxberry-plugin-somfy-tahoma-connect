@@ -1,0 +1,49 @@
+# Somfy TaHoma Connect für LoxBerry
+
+Lokale Anbindung einer Somfy TaHoma Switch an LoxBerry und Loxone. Das Plugin liest Geräte und Zustände über die lokale Developer API, sendet frei wählbare Werte per UDP und kann unterstützte io-Geräte steuern.
+
+## Funktionen
+
+- lokale TaHoma Developer API, kein Cloud-Polling
+- Dashboard mit Laufstatus, Heartbeat und Geräteübersicht
+- frei konfigurierbare UDP-Auswahl für alle gelesenen States
+- Versand aller Werte oder nur geänderter Werte
+- `Somfy.Heartbeat=1/0` bei jedem tatsächlichen Lauf
+- Miniserver-Auswahl aus der LoxBerry-Grundkonfiguration
+- Steuerung unterstützter Geräte: Öffnen, Schliessen, Stop, my und Position
+- Loxone-Beispielbefehle und CSV-Export
+- Backup und Restore von Einstellungen und UDP-Auswahl
+- Update-sichere Konfiguration
+
+## Installation
+
+1. Release-ZIP aus GitHub laden.
+2. In der LoxBerry Pluginverwaltung installieren.
+3. In der TaHoma-App den Developer Mode aktivieren und einen Token erzeugen.
+4. Host/IP, Port 8443 und Token in den Einstellungen eintragen.
+5. API-Test beziehungsweise **Werte lesen** ausführen.
+6. UDP-Auswahl konfigurieren.
+
+## UDP
+
+Beispiele:
+
+```text
+Somfy_16248476_core_ClosureState=0
+Somfy_Terrassendach_vorne_core_ClosureState=0
+Somfy.Heartbeat=1
+```
+
+## Dokumentation
+
+Die vollständige DokuWiki-Seite liegt unter [`docs/Somfy_TaHoma_Connect_Wiki.txt`](docs/Somfy_TaHoma_Connect_Wiki.txt).
+
+## Lizenz
+
+Siehe [LICENSE](LICENSE).
+
+## HTTP/HTTPS fuer Loxone-Befehle
+
+Unter **Einstellungen -> Loxone Beispielbefehle** kann festgelegt werden, ob generierte Steuerbefehle `http://` oder `https://` verwenden. Zusätzlich wird der LoxBerry-Hostname oder die IP-Adresse hinterlegt. Diese Angaben werden auf der Steuerungsseite und im CSV-Export verwendet. Benutzername und Passwort werden nicht gespeichert und bleiben Platzhalter.
+
+Der Button **Konfigurierte Basisadresse testen** prüft, ob der Webserver unter der gewählten Basisadresse erreichbar ist. Auch HTTP 401 oder 403 gilt als erreichbarer Webserver, weil dabei nur die Anmeldung fehlt.
