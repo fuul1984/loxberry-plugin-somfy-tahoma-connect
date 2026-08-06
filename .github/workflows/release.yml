@@ -1,0 +1,83 @@
+name: Build LoxBerry Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION=$(awk -F= '/^VERSION=/{print $2; exit}' plugin.cfg | tr -d '\r')
+          fi
+
+          if [[ -z "$VERSION" ]]; then
+            echo "Version konnte nicht ermittelt werden."
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare plugin archive
+        shell: bash
+        run: |
+          set -e
+
+          VERSION="${{ steps.version.outputs.version }}"
+          BUILD_DIR="build"
+          PLUGIN_DIR="$BUILD_DIR/somfy_tahoma_connect"
+
+          mkdir -p "$PLUGIN_DIR"
+
+          rsync -a \
+            --exclude=".git" \
+            --exclude=".github" \
+            --exclude="build" \
+            --exclude="docs" \
+            --exclude="README.md" \
+            --exclude="CHANGELOG.md" \
+            --exclude="CONTRIBUTING.md" \
+            --exclude="SECURITY.md" \
+            --exclude="LICENSE" \
+            ./ "$PLUGIN_DIR/"
+
+          find "$PLUGIN_DIR" -type f \
+            \( -name "*.cgi" -o -name "*.pl" -o -name "*.sh" \) \
+            -exec chmod 755 {} \;
+
+          cd "$BUILD_DIR"
+          zip -r "../Somfy_TaHoma_Connect_v${VERSION}.zip" "somfy_tahoma_connect"
+
+      - name: Test ZIP
+        shell: bash
+        run: |
+          unzip -t "Somfy_TaHoma_Connect_v${{ steps.version.outputs.version }}.zip"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Somfy-TaHoma-Connect-${{ steps.version.outputs.version }}
+          path: Somfy_TaHoma_Connect_v${{ steps.version.outputs.version }}.zip
+
+      - name: Attach ZIP to GitHub release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Somfy_TaHoma_Connect_v${{ steps.version.outputs.version }}.zip
+          generate_release_notes: true
