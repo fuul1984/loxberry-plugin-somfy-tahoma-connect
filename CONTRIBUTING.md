@@ -8,4 +8,4 @@
 
 ## Release
 
-Ein Tag wie `v0.5.2` startet den GitHub-Workflow und erzeugt das installierbare LoxBerry-ZIP.
+Ein Tag wie `v0.5.3` startet den GitHub-Workflow und erzeugt das installierbare LoxBerry-ZIP.

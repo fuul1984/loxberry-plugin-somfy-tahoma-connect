@@ -20,7 +20,7 @@ my ($ok, $message, $status) = (0, '', '');
 if (!$host) {
     $message = 'Kein LoxBerry Hostname oder keine IP-Adresse konfiguriert.';
 } else {
-    my $ua = LWP::UserAgent->new(timeout => 8, agent => 'Somfy-TaHoma-Connect/0.5.2');
+    my $ua = LWP::UserAgent->new(timeout => 8, agent => 'Somfy-TaHoma-Connect/0.5.3');
     $ua->ssl_opts(verify_hostname => 0, SSL_verify_mode => 0x00) if $protocol eq 'https';
     my $res = eval { $ua->head($url) };
     if ($@) {

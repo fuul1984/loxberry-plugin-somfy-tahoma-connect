@@ -1,30 +1,25 @@
 # Changelog
 
+## 0.5.3 - 2026-08-06
+
+- LoxBerry AutoUpdate aktiviert
+- `release.cfg` und `prerelease.cfg` auf das offizielle `[AUTOUPDATE]`-Format korrigiert
+- GitHub-Release-URLs auf Version 0.5.3 aktualisiert
+- Mindestversion LoxBerry 4.0.0 ergänzt
+- GitHub Actions auf Node-24-kompatible Action-Versionen aktualisiert
+- Installations-ZIP wird automatisch geprüft und an GitHub Releases angehängt
+- Repository- und Plugin-Versionen vereinheitlicht
+
 ## 0.5.2 - 2026-08-06
 
-- HTTP oder HTTPS fuer Loxone-Beispielbefehle konfigurierbar
-- LoxBerry Hostname oder IP fuer Befehls-URLs konfigurierbar
-- Verbindungstest fuer die konfigurierte Basisadresse
+- HTTP oder HTTPS für Loxone-Beispielbefehle konfigurierbar
+- LoxBerry Hostname oder IP für Befehls-URLs konfigurierbar
+- Verbindungstest für die konfigurierte Basisadresse
 - Steuerungsseite und CSV-Export verwenden dieselbe gespeicherte Basisadresse
-- Benutzername und Passwort bleiben sichere Platzhalter
-- Wiki und Hinweise aktualisiert
-
-## 0.5.2 - 2026-08-06
-
-- UI-Feinschliff mit zentralem, responsivem Design
-- aktive Navigation und verbesserte Statusdarstellung
+- Benutzername und Passwort bleiben Platzhalter
+- UI-Feinschliff und vollständige DokuWiki-Seite
 - GitHub-fertige Repository-Struktur
-- automatischer Release-Workflow für Tags
-- Issue-Vorlagen, CONTRIBUTING und SECURITY
-- vollständige DokuWiki-Seite
-- AutoUpdate-URLs für das vorgesehene GitHub-Repository vorbereitet
 
 ## 0.4.4
 
 - Steuerbuttons und Loxone-Beispiele verbessert
-
-## 0.5.2 - 2026-08-06
-
-- Loxone-Steuerbefehle und CSV-Export auf HTTPS umgestellt.
-- Wiki-Beispiele auf HTTPS korrigiert.
-- Fehlerhafte PRERELEASECFG-URL korrigiert.

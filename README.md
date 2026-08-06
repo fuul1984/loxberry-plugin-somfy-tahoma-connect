@@ -1,5 +1,9 @@
 # Somfy TaHoma Connect für LoxBerry
 
+**Status:** Beta  
+**Aktuelle Version:** 0.5.3  
+**Minimum LoxBerry:** 4.0.0
+
 Lokale Anbindung einer Somfy TaHoma Switch an LoxBerry und Loxone. Das Plugin liest Geräte und Zustände über die lokale Developer API, sendet frei wählbare Werte per UDP und kann unterstützte io-Geräte steuern.
 
 ## Funktionen
@@ -47,3 +51,14 @@ Siehe [LICENSE](LICENSE).
 Unter **Einstellungen -> Loxone Beispielbefehle** kann festgelegt werden, ob generierte Steuerbefehle `http://` oder `https://` verwenden. Zusätzlich wird der LoxBerry-Hostname oder die IP-Adresse hinterlegt. Diese Angaben werden auf der Steuerungsseite und im CSV-Export verwendet. Benutzername und Passwort werden nicht gespeichert und bleiben Platzhalter.
 
 Der Button **Konfigurierte Basisadresse testen** prüft, ob der Webserver unter der gewählten Basisadresse erreichbar ist. Auch HTTP 401 oder 403 gilt als erreichbarer Webserver, weil dabei nur die Anmeldung fehlt.
+
+
+## AutoUpdate
+
+Das Plugin verwendet die integrierte LoxBerry-AutoUpdate-Funktion.
+
+- stabile Versionen: `release.cfg`
+- Vorabversionen: `prerelease.cfg`
+- Installationspakete: GitHub Releases
+
+Nach der einmaligen manuellen Installation von Version 0.5.3 werden zukünftige Versionen von LoxBerry erkannt. Vorabversionen werden nur angezeigt, wenn sie in der LoxBerry-Pluginverwaltung zugelassen sind.

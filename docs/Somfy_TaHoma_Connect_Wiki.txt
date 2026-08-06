@@ -141,4 +141,4 @@ UDP aktivieren, Miniserver/Port prüfen und gewünschte States in der UDP-Konfig
 
 ===== Version =====
 
-Aktueller Stand: **0.5.2**
+Aktueller Stand: **0.5.3**

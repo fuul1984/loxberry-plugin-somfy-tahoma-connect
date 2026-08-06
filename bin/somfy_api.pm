@@ -11,7 +11,7 @@ sub _ua {
     local $ENV{PERL_LWP_SSL_VERIFY_HOSTNAME}=$verify?1:0;
     my $ua=LWP::UserAgent->new(timeout=>$timeout||20);
     $ua->ssl_opts(verify_hostname=>$verify?1:0,SSL_verify_mode=>$ssl_mode);
-    $ua->agent('Somfy-TaHoma-Connect/0.5.2');
+    $ua->agent('Somfy-TaHoma-Connect/0.5.3');
     return $ua;
 }
 sub _base {
