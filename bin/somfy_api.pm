@@ -2,39 +2,103 @@ package somfy_api;
 use strict;
 use warnings;
 use LWP::UserAgent;
+use HTTP::Request;
 use IO::Socket::SSL ();
 use JSON::PP qw(decode_json encode_json);
+use Time::HiRes qw(sleep);
 
 sub _ua {
     my ($verify,$timeout)=@_;
     my $ssl_mode=$verify ? IO::Socket::SSL::SSL_VERIFY_PEER() : IO::Socket::SSL::SSL_VERIFY_NONE();
-    local $ENV{PERL_LWP_SSL_VERIFY_HOSTNAME}=$verify?1:0;
     my $ua=LWP::UserAgent->new(timeout=>$timeout||20);
     $ua->ssl_opts(verify_hostname=>$verify?1:0,SSL_verify_mode=>$ssl_mode);
-    $ua->agent('Somfy-TaHoma-Connect/0.5.3');
+    $ua->agent('Somfy-TaHoma-Connect/0.5.7');
     return $ua;
 }
 sub _base {
     my ($host,$port)=@_; $port||=8443; $host//=q{}; $host=~s{^https?://}{}; $host=~s{/$}{};
     return "https://$host:$port/enduser-mobile-web/1/enduserAPI";
 }
+sub _json_request {
+    my ($method,$url,$token,$body,$verify,$timeout)=@_;
+    my $req=HTTP::Request->new($method=>$url);
+    $req->header('Authorization'=>"Bearer $token");
+    $req->header('Accept'=>'application/json');
+    if (defined $body) {
+        $req->header('Content-Type'=>'application/json');
+        $req->content(encode_json($body));
+    }
+    my $res=_ua($verify,$timeout)->request($req);
+    my $content=$res->decoded_content(charset=>'none');
+    return (undef,'HTTP '.$res->status_line.($content ne ''?": $content":''),$res) unless $res->is_success;
+    return ({},undef,$res) if !defined($content) || $content eq '';
+    my $json; eval{$json=decode_json($content)};
+    return (undef,"Ungültige JSON-Antwort: $@",$res) if $@;
+    return ($json,undef,$res);
+}
 sub get_setup {
     my ($host,$port,$token,$verify,$timeout)=@_;
     return (undef,'TaHoma Host fehlt') unless defined $host&&length$host;
     return (undef,'TaHoma Token fehlt') unless defined $token&&length$token;
-    my $ua=_ua($verify,$timeout); my $res=$ua->get(_base($host,$port).'/setup','Authorization'=>"Bearer $token",'Accept'=>'application/json');
-    return (undef,'HTTP '.$res->status_line.': '.$res->decoded_content) unless $res->is_success;
-    my $json; eval{$json=decode_json($res->decoded_content)}; return (undef,"Ungültige JSON-Antwort: $@") if $@; return($json,undef);
+    my ($json,$err)=_json_request('GET',_base($host,$port).'/setup',$token,undef,$verify,$timeout);
+    return ($json,$err);
+}
+sub get_execution {
+    my ($host,$port,$token,$verify,$timeout,$exec_id)=@_;
+    return (undef,'Execution-ID fehlt') unless $exec_id;
+    return _json_request('GET',_base($host,$port).'/exec/current/'.$exec_id,$token,undef,$verify,$timeout);
 }
 sub execute_command {
     my ($host,$port,$token,$verify,$timeout,$device_url,$command,$params)=@_;
+    return (undef,'TaHoma Host fehlt') unless defined $host&&length$host;
+    return (undef,'TaHoma Token fehlt') unless defined $token&&length$token;
     return (undef,'Device URL fehlt') unless $device_url;
     return (undef,'Befehl fehlt') unless $command;
     $params=[] unless ref($params) eq 'ARRAY';
-    my $body={label=>'Somfy TaHoma Connect',actions=>[{deviceURL=>$device_url,commands=>[{name=>$command,parameters=>$params}]}]};
-    my $ua=_ua($verify,$timeout); my $res=$ua->post(_base($host,$port).'/exec/apply','Authorization'=>"Bearer $token",'Accept'=>'application/json','Content-Type'=>'application/json',Content=>encode_json($body));
-    return (undef,'HTTP '.$res->status_line.': '.$res->decoded_content) unless $res->is_success;
-    my $json={}; eval{$json=decode_json($res->decoded_content)}; return($json,undef);
+
+    # Exakt dasselbe Schema wie bei einem funktionierenden curl-Aufruf.
+    my $command_data={name=>$command};
+    $command_data->{parameters}=$params if @$params;
+    my $body={
+        label=>'Somfy TaHoma Connect',
+        actions=>[{
+            commands=>[$command_data],
+            deviceURL=>$device_url
+        }]
+    };
+    my ($json,$err,$res)=_json_request('POST',_base($host,$port).'/exec/apply',$token,$body,$verify,$timeout);
+    my $raw=defined($res)?$res->decoded_content(charset=>'none'):'';
+    return (undef,$err,{request=>$body,response=>$raw}) if $err;
+    my $exec_id=ref($json) eq 'HASH' ? ($json->{execId}//$json->{id}//'') : '';
+    my $result={accepted=>1,execId=>$exec_id,request=>$body,response=>$json,state=>'ACCEPTED'};
+
+    if ($exec_id) {
+        for (1..8) {
+            sleep(0.25);
+            my ($state_json,$state_err,$state_res)=get_execution($host,$port,$token,$verify,$timeout,$exec_id);
+            if (!$state_err && ref($state_json) eq 'HASH') {
+                my $state=$state_json->{state}//'';
+                $result->{execution}=$state_json;
+                $result->{state}=$state if $state;
+                return (undef,'Ausführung fehlgeschlagen: '.($state_json->{detail}//$state_json->{failureType}//$state_json->{error}//'unbekannter Fehler'),$result)
+                    if uc($state) eq 'FAILED';
+                last if uc($state) eq 'COMPLETED';
+            } elsif (defined($state_res) && $state_res->code != 404) {
+                $result->{execution_check_error}=$state_err;
+                last;
+            }
+        }
+    }
+    return ($result,undef,$result);
+}
+sub _command_nparams {
+    my ($cmd)=@_;
+    return 0 unless ref($cmd) eq 'HASH';
+    return int($cmd->{nparams}) if defined($cmd->{nparams}) && $cmd->{nparams}=~/^\d+$/;
+    return int($cmd->{parameters}) if defined($cmd->{parameters}) && !ref($cmd->{parameters}) && $cmd->{parameters}=~/^\d+$/;
+    return scalar(@{$cmd->{parameters}}) if ref($cmd->{parameters}) eq 'ARRAY';
+    return scalar(keys %{$cmd->{parameters}}) if ref($cmd->{parameters}) eq 'HASH';
+    return 0;
 }
 sub normalize_devices {
     my($setup)=@_; my @devices;
@@ -43,7 +107,19 @@ sub normalize_devices {
       my$url=$d->{deviceURL}//''; my$key=$url;$key=~s{.*/}{};$key=~s/[^A-Za-z0-9_]+/_/g;$key||='device_'.(scalar(@devices)+1);
       my @commands;
       if(ref($d->{definition})eq'HASH'){
-        for my$c(@{$d->{definition}->{commands}||[]}){push@commands,{name=>$c->{commandName}//$c->{name}//'',parameters=>$c->{nparams}//$c->{parameters}//0} if ($c->{commandName}//$c->{name}//'');}
+        my $source=$d->{definition}->{commands};
+        my @source_commands = ref($source) eq 'ARRAY' ? @$source : ref($source) eq 'HASH' ? values %$source : ();
+        for my$c(@source_commands){
+          next unless ref($c) eq 'HASH';
+          my $name=$c->{commandName}//$c->{name}//'';
+          next unless length $name;
+          push@commands,{
+              name=>$name,
+              nparams=>_command_nparams($c),
+              parameterSpec=>$c->{parameters},
+              raw=>$c
+          };
+        }
       }
       push@devices,{id=>$url,key=>$key,label=>$d->{label}//$d->{name}//$url//'Somfy Gerät',widget=>$d->{widget}//'',type=>ref($d->{definition})eq'HASH'?($d->{definition}->{qualifiedName}//''):'',states=>\%states,commands=>\@commands};
     }

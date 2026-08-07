@@ -1,25 +1,22 @@
 # Changelog
 
-## 0.5.3 - 2026-08-06
+## 0.5.11 - 2026-08-06
 
-- LoxBerry AutoUpdate aktiviert
-- `release.cfg` und `prerelease.cfg` auf das offizielle `[AUTOUPDATE]`-Format korrigiert
-- GitHub-Release-URLs auf Version 0.5.3 aktualisiert
-- Mindestversion LoxBerry 4.0.0 ergänzt
-- GitHub Actions auf Node-24-kompatible Action-Versionen aktualisiert
-- Installations-ZIP wird automatisch geprüft und an GitHub Releases angehängt
-- Repository- und Plugin-Versionen vereinheitlicht
+- Nach einem Befehl automatische Rückkehr zur Gerätesteuerung.
+- Zuletzt verwendeter Befehl wird hervorgehoben und in den sichtbaren Bereich gescrollt.
+- Erfolg, Execution-ID oder Fehler erscheinen direkt beim ausgelösten Befehl.
+- Direkte Loxone-Aufrufe behalten weiterhin die eigenständige Ergebnis-Seite.
 
-## 0.5.2 - 2026-08-06
+## 0.5.10 - 2026-08-06
 
-- HTTP oder HTTPS für Loxone-Beispielbefehle konfigurierbar
-- LoxBerry Hostname oder IP für Befehls-URLs konfigurierbar
-- Verbindungstest für die konfigurierte Basisadresse
-- Steuerungsseite und CSV-Export verwenden dieselbe gespeicherte Basisadresse
-- Benutzername und Passwort bleiben Platzhalter
-- UI-Feinschliff und vollständige DokuWiki-Seite
-- GitHub-fertige Repository-Struktur
+- HTTP-500 nach ausgeführtem Steuerbefehl behoben.
+- Logger schreibt im CGI-Betrieb nicht mehr auf STDOUT.
+- CGI-Logmeldungen werden nach STDERR beziehungsweise ins Plugin-Log geschrieben.
 
-## 0.4.4
+## 0.5.10 - CGI- und Konfigurationsfix
 
-- Steuerbuttons und Loxone-Beispiele verbessert
+- JSON-Funktionskonflikt mit LoxBerry::Web behoben.
+- Alle CGI-Dateien verwenden JSON::PP-Funktionen mit vollständigem Paketnamen.
+- Konfigurationspfad wird über LBPCONFIG und kompatible Fallbacks ermittelt.
+- Fehlermeldungen enthalten nun auch den tatsächlichen Betriebssystemfehler.
+

@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use utf8;
 use CGI;
-use JSON::PP qw(decode_json encode_json);
+use JSON::PP ();
 use File::Path qw(make_path);
 require LoxBerry::Web;
 
@@ -16,7 +16,7 @@ make_path($DATA) unless -d $DATA;
 my $devices = [];
 if (-f "$DATA/devices_cache.json" && open my $fh, '<', "$DATA/devices_cache.json") {
     local $/;
-    eval { $devices = decode_json(<$fh>) };
+    eval { $devices = JSON::PP::decode_json(<$fh>) };
     close $fh;
 }
 
@@ -52,7 +52,7 @@ my $error = '';
 eval {
     my $tmp = "$DATA/udp_selection.json.tmp";
     open my $fh, '>', $tmp or die "Temporäre Datei kann nicht geschrieben werden: $!";
-    print {$fh} encode_json(\%selected);
+    print {$fh} JSON::PP::encode_json(\%selected);
     close $fh or die "Temporäre Datei kann nicht geschlossen werden: $!";
     rename $tmp, "$DATA/udp_selection.json"
         or die "UDP-Auswahl kann nicht gespeichert werden: $!";
@@ -77,7 +77,7 @@ print <<'HTML';
 <div class="somfy-wrap">
 <nav class="somfy-nav"><a href="index.cgi">Startseite</a><a href="settings.cgi">Einstellungen</a><a href="udp_config.cgi">UDP-Konfiguration</a><a href="control.cgi">Steuerung</a><a href="backup.cgi">Backup</a><a href="loxone_export.cgi">Loxone-Export</a><a href="sync.cgi">Jetzt Werte lesen</a><a href="udp_test.cgi">UDP-Test</a></nav>
 <section class="somfy-card">
-<h2>UDP-Auswahl speichern <small>0.5.3</small></h2>
+<h2>UDP-Auswahl speichern <small>0.5.7</small></h2>
 HTML
 
 if ($ok) {

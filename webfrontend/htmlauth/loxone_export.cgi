@@ -2,7 +2,7 @@
 use strict;
 use warnings;
 use utf8;
-use JSON::PP qw(decode_json);
+use JSON::PP ();
 use lib '/opt/loxberry/bin/plugins/somfy_tahoma_connect';
 use somfy_ui qw(css nav esc);
 require LoxBerry::Web;
@@ -13,12 +13,12 @@ my $devices = [];
 my $selection = {};
 if (open my $fh, '<', "$DATA/devices_cache.json") {
     local $/;
-    eval { $devices = decode_json(<$fh>) };
+    eval { $devices = JSON::PP::decode_json(<$fh>) };
     close $fh;
 }
 if (open my $fh, '<', "$DATA/udp_selection.json") {
     local $/;
-    eval { $selection = decode_json(<$fh>) };
+    eval { $selection = JSON::PP::decode_json(<$fh>) };
     close $fh;
 }
 my $selected_count = ref($selection) eq 'HASH' ? scalar(grep { $selection->{$_} } keys %$selection) : 0;

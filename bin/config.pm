@@ -1,10 +1,30 @@
 package config;
 use strict;
 use warnings;
-our $CONFIG_FILE = '/opt/loxberry/config/plugins/somfy_tahoma_connect/somfy.cfg';
+use File::Spec;
+
+sub _candidates {
+    my @files;
+    push @files, File::Spec->catfile($ENV{LBPCONFIG}, 'somfy.cfg') if $ENV{LBPCONFIG};
+    push @files,
+        '/opt/loxberry/config/plugins/somfy_tahoma_connect/somfy.cfg',
+        '/opt/loxberry/config/plugins/somfy_tahoma_connect/somfy_tahoma.cfg',
+        '/opt/loxberry/config/plugins/somfy_tahoma_connect/somfy_tahoma_connect.cfg';
+    my %seen;
+    return grep { !$seen{$_}++ } @files;
+}
+
+sub config_file {
+    for my $file (_candidates()) {
+        return $file if -f $file;
+    }
+    return (_candidates())[0];
+}
+
 sub read_config {
     my %cfg;
-    open(my $fh, '<', $CONFIG_FILE) or die "Kann Konfigurationsdatei nicht öffnen: $CONFIG_FILE\n";
+    my $file = config_file();
+    open(my $fh, '<', $file) or die "Kann Konfigurationsdatei nicht öffnen: $file ($!)\n";
     while (my $line = <$fh>) {
         chomp $line; $line =~ s/\r//g;
         next if $line =~ /^\s*$/ || $line =~ /^\s*[#;]/;
@@ -13,9 +33,11 @@ sub read_config {
     close $fh;
     return \%cfg;
 }
+
 sub write_config {
     my ($cfg) = @_;
-    open(my $fh, '>', $CONFIG_FILE) or die "Kann Konfigurationsdatei nicht schreiben.\n";
+    my $file = config_file();
+    open(my $fh, '>', $file) or die "Kann Konfigurationsdatei nicht schreiben: $file ($!)\n";
     for my $key (sort keys %{$cfg}) {
         my $value = defined $cfg->{$key} ? $cfg->{$key} : '';
         print {$fh} "$key=$value\n";

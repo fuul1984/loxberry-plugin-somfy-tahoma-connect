@@ -2,7 +2,7 @@
 use strict;
 use warnings;
 use utf8;
-use JSON::PP qw(decode_json);
+use JSON::PP ();
 use Encode qw(encode_utf8);
 use lib '/opt/loxberry/bin/plugins/somfy_tahoma_connect';
 use config;
@@ -12,12 +12,12 @@ my $devices = [];
 my $selection = {};
 if (open my $fh, '<', "$DATA/devices_cache.json") {
     local $/;
-    eval { $devices = decode_json(<$fh>) };
+    eval { $devices = JSON::PP::decode_json(<$fh>) };
     close $fh;
 }
 if (open my $fh, '<', "$DATA/udp_selection.json") {
     local $/;
-    eval { $selection = decode_json(<$fh>) };
+    eval { $selection = JSON::PP::decode_json(<$fh>) };
     close $fh;
 }
 my $cfg = config::read_config() || {};
@@ -62,12 +62,10 @@ sub url_encode {
     return $bytes;
 }
 sub command_url {
-    my ($device, $command, $position) = @_;
-    my $url = $command_protocol . '://BENUTZER:PASSWORT@' . $command_host
-            . '/admin/plugins/somfy_tahoma_connect/control_exec.cgi'
-            . '?device=' . url_encode($device)
-            . '&command=' . url_encode($command);
-    $url .= '&position=' . int($position) if defined $position;
+    my ($device,$command,$nparams)=@_;
+    my $url=$command_protocol.'://BENUTZER:PASSWORT@'.$command_host.'/admin/plugins/somfy_tahoma_connect/control_exec.cgi?device='.url_encode($device).'&command='.url_encode($command);
+    if($nparams==1){$url.='&value=50'}
+    elsif($nparams>1){for my$i(1..$nparams){$url.='&p'.$i.'=0'}}
     return $url;
 }
 sub row {
@@ -103,16 +101,14 @@ for my $device (@$devices) {
 
 # HTTP command examples for every command actually reported by the TaHoma setup.
 for my $device (@$devices) {
-    my %commands = map { (($_->{name} // '') => 1) } @{$device->{commands} || []};
-    my $device_id = $device->{id} // '';
-    next unless $device_id && %commands;
-    print row('HTTP','Oeffnen',$device->{label},'open',command_url($device_id,'open'),'Virtueller HTTP-Ausgang') if $commands{open};
-    print row('HTTP','Schliessen',$device->{label},'close',command_url($device_id,'close'),'Virtueller HTTP-Ausgang') if $commands{close};
-    print row('HTTP','Stop',$device->{label},'stop',command_url($device_id,'stop'),'Virtueller HTTP-Ausgang') if $commands{stop};
-    print row('HTTP','my-Position',$device->{label},'my',command_url($device_id,'my'),'Virtueller HTTP-Ausgang') if $commands{my};
-    if ($commands{setClosure}) {
-        for my $position (0, 50, 100) {
-            print row('HTTP','Position_' . $position,$device->{label},'setClosure',command_url($device_id,'setClosure',$position),'Virtueller HTTP-Ausgang');
-        }
+    my $device_id=$device->{id}//'';
+    next unless $device_id;
+    for my $cmd (@{$device->{commands}||[]}) {
+        next unless ref($cmd) eq 'HASH';
+        my $name=$cmd->{name}//'';
+        next unless length $name;
+        my $nparams=int($cmd->{nparams}//0);
+        my $display=safe_key($name);
+        print row('HTTP',$display,$device->{label},$name,command_url($device_id,$name,$nparams),'Virtueller HTTP-Ausgang');
     }
 }

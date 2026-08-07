@@ -77,9 +77,19 @@ sub _write
     );
 
     #
-    # Ausgabe auf Konsole
+    # Konsolenausgabe
     #
-    print $line if $CONSOLE;
+    # In einer CGI-Ausführung darf vor den HTTP-Headern niemals auf STDOUT
+    # geschrieben werden. Apache wertet eine Logzeile sonst als fehlerhaften
+    # CGI-Header und antwortet mit HTTP 500. Im Webbetrieb deshalb STDERR,
+    # in CLI/Scheduler-Aufrufen weiterhin STDOUT verwenden.
+    if ($CONSOLE) {
+        if ($ENV{GATEWAY_INTERFACE} || $ENV{REQUEST_METHOD}) {
+            print STDERR $line;
+        } else {
+            print STDOUT $line;
+        }
+    }
 
     #
     # Ausgabe in Datei

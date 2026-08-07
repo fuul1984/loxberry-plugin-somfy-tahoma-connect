@@ -2,7 +2,7 @@
 use strict;
 use warnings;
 use utf8;
-use JSON::PP qw(decode_json encode_json);
+use JSON::PP ();
 require LoxBerry::Web;
 binmode STDOUT, ':encoding(UTF-8)';
 
@@ -13,12 +13,12 @@ my $sel_file = "$DATA/udp_selection.json";
 
 if (-f "$DATA/devices_cache.json" && open my $fh, '<', "$DATA/devices_cache.json") {
     local $/;
-    eval { $devices = decode_json(<$fh>) };
+    eval { $devices = JSON::PP::decode_json(<$fh>) };
     close $fh;
 }
 if (-f $sel_file && open my $fh, '<', $sel_file) {
     local $/;
-    eval { $selected = decode_json(<$fh>) };
+    eval { $selected = JSON::PP::decode_json(<$fh>) };
     close $fh;
 }
 
@@ -54,7 +54,7 @@ for my $device (@{$devices}) {
         if (!defined $value) {
             $display = '(nicht definiert)';
         } elsif (ref($value)) {
-            $display = eval { encode_json($value) } // '(komplexer Wert)';
+            $display = eval { JSON::PP::encode_json($value) } // '(komplexer Wert)';
         } elsif ("$value" eq '') {
             $display = '(leer)';
         } else {

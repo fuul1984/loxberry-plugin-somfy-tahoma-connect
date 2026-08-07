@@ -141,4 +141,9 @@ UDP aktivieren, Miniserver/Port prüfen und gewünschte States in der UDP-Konfig
 
 ===== Version =====
 
-Aktueller Stand: **0.5.3**
+Aktueller Stand: **0.5.11**
+
+
+===== Dynamische Gerätesteuerung =====
+
+Ab Version 0.5.11 verwendet das Plugin exakt die Befehle, welche die TaHoma für jedes Gerät meldet. Beispiele sind up, down, stop, my, setClosure oder weitere gerätespezifische Commands. Die verfügbaren Befehle werden nach einem Readback auf der Seite **Steuerung** angezeigt.
