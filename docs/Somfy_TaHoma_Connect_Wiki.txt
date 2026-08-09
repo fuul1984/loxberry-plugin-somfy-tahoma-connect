@@ -1,149 +1,268 @@
 ====== Somfy TaHoma Connect ======
 
-Somfy TaHoma Connect verbindet eine Somfy TaHoma Switch über die lokale Developer API mit LoxBerry und Loxone.
+**Status:** Beta / Community-Test  
+**Version:** 0.6.1  
+**Minimum LoxBerry:** 4.0.0
+
+Somfy TaHoma Connect verbindet eine Somfy TaHoma Switch über die lokale Developer API mit LoxBerry und Loxone. Zustände werden lokal gelesen und per UDP an Loxone gesendet. Ab Version 0.6.1 können Loxone-Befehle zusätzlich direkt per UDP an das Plugin geschickt und lokal an TaHoma weitergeleitet werden.
 
 ===== Funktionen =====
 
-  * Lokale TaHoma API ohne Cloud-Zugriff
-  * Geräte und Zustände lesen
-  * Ausgewählte Werte per UDP an Loxone senden
+  * Lokale Somfy TaHoma Developer API
+  * Automatische Geräte- und Zustandserkennung
+  * Frei wählbare UDP-Zustände für Loxone
+  * Wahlweise alle Werte oder nur Änderungen senden
   * Heartbeat ''Somfy.Heartbeat=1/0''
-  * Gerätesteuerung über Loxone HTTP-Ausgänge
-  * HTTP oder HTTPS für generierte Befehle wählbar
+  * Dynamische Gerätesteuerung anhand der von TaHoma gemeldeten Befehle
+  * **UDP-Steuerung von Loxone zu Somfy (empfohlen)**
+  * HTTP/HTTPS-Steuerung als Alternative
+  * Dashboard mit Lauf-, Geräte- und Listenerstatus
   * CSV-Export für Loxone
   * Backup und Restore
   * Update-sichere Einstellungen und UDP-Auswahl
+  * GitHub AutoUpdate
 
 ===== Voraussetzungen =====
 
-  * LoxBerry
+  * LoxBerry 4.0.0 oder neuer
   * Somfy TaHoma Switch mit aktiviertem Developer Mode
   * Lokaler Developer-Token
-  * Loxone Miniserver für UDP und optionale Steuerbefehle
+  * Netzwerkverbindung zwischen LoxBerry und TaHoma auf TCP 8443
+  * Für UDP: Netzwerkverbindung zwischen Loxone Miniserver und LoxBerry auf dem konfigurierten UDP-Empfangsport (Standard 7001)
 
-===== Developer-Token =====
+===== Developer Mode und Token =====
 
-In der TaHoma by Somfy App den Developer Mode aktivieren und einen Token erzeugen. Der Token wird nur einmal angezeigt und muss direkt gespeichert werden.
+In der TaHoma by Somfy App den Developer Mode aktivieren und einen lokalen Token erzeugen. Der Token wird nur einmal angezeigt und muss direkt gespeichert werden.
 
 ===== Installation =====
 
   - Plugin-ZIP über die LoxBerry Pluginverwaltung installieren.
   - Somfy TaHoma Connect öffnen.
-  - Unter **Einstellungen** Host/IP, Port 8443 und Token eintragen.
-  - SSL-Prüfung bei der lokalen API normalerweise zunächst deaktivieren.
-  - Einstellungen speichern und **Jetzt lesen** ausführen.
+  - Unter **Einstellungen** TaHoma Host/IP, Port 8443 und Developer-Token eintragen.
+  - SSL-Prüfung für die lokale TaHoma API bei Bedarf deaktivieren.
+  - Loxone Miniserver aus der LoxBerry-Grundkonfiguration auswählen.
+  - Einstellungen speichern.
+  - **Jetzt lesen** ausführen.
+  - Gewünschte Rückmeldewerte unter **UDP-Konfiguration** auswählen.
 
 ===== Einstellungen =====
 
-==== TaHoma API ====
+==== Lokale TaHoma API ====
 
-  * **TaHoma Host/IP:** ohne Protokoll eingeben
-  * **Port:** normalerweise 8443
+  * **TaHoma Host/IP:** ohne Protokoll
+  * **HTTPS-Port:** normalerweise 8443
   * **Developer-Token:** lokaler API-Token
-  * **SSL-Prüfung:** bei eigener Zertifikatskette meist deaktiviert
-  * **API-Timeout:** maximale Wartezeit pro Anfrage
+  * **SSL-Zertifikat prüfen:** bei der lokalen Zertifikatskette meist deaktiviert
+  * **API-Timeout:** maximale Wartezeit
 
-==== Loxone UDP ====
+==== Loxone UDP - Rückmeldungen ====
+
+Dieser Bereich steuert den Weg **Somfy -> LoxBerry -> Loxone**.
 
   * UDP aktivieren
-  * Miniserver aus der LoxBerry-Grundkonfiguration auswählen
-  * Alternativ manuelle Ziel-IP
-  * UDP-Port und Präfix
-  * Sendemodus: alle ausgewählten Werte oder nur Änderungen
+  * Miniserver direkt aus der LoxBerry-Grundkonfiguration wählen
+  * alternativ manuelle Ziel-IP
+  * UDP-Port für Rückmeldungen
+  * UDP-Präfix, Standard ''Somfy''
+  * Sendeverhalten: alle ausgewählten Werte oder nur Änderungen
 
-==== Loxone Beispielbefehle: HTTP oder HTTPS ====
+==== Loxone UDP-Steuerung ====
 
-Unter **Einstellungen -> Loxone Beispielbefehle** wird festgelegt, wie die Befehls-URLs erzeugt werden.
+Dieser Bereich steuert den Weg **Loxone -> LoxBerry -> TaHoma -> Somfy**.
 
-  * **HTTPS (empfohlen):** verwenden, wenn LoxBerry über HTTPS erreichbar ist
-  * **HTTP:** verwenden, wenn LoxBerry bewusst nur über HTTP betrieben wird
-  * **LoxBerry Hostname oder IP:** zum Beispiel ''loxberry.local'' oder ''192.168.2.10''
+  * **UDP-Steuerung empfangen:** aktiviert/deaktiviert den Listener
+  * **Empfangsport:** Standard ''7001''
+  * **Erlaubter Sender:** standardmäßig nur der ausgewählte Miniserver
 
-Protokoll und Host werden gemeinsam verwendet für:
+Nach dem Speichern wird der Listener spätestens beim nächsten 1-Minuten-Cronlauf gestartet oder neu konfiguriert.
 
-  * Loxone-Beispielbefehle auf der Seite **Steuerung**
-  * CSV-Datei auf der Seite **Loxone-Export**
+===== Loxone UDP-Steuerung =====
 
-Benutzername und Passwort werden **nicht gespeichert**. In den URLs bleiben Platzhalter:
+==== Virtuellen UDP-Ausgang anlegen ====
 
-<code>https://<BENUTZER>:<PASSWORT>@loxberry.local/admin/plugins/somfy_tahoma_connect/control_exec.cgi?...</code>
+In Loxone Config einen virtuellen UDP-Ausgang anlegen.
 
-Bei HTTP lautet der Anfang entsprechend:
+Adresse:
 
-<code>http://<BENUTZER>:<PASSWORT>@loxberry.local/admin/plugins/somfy_tahoma_connect/control_exec.cgi?...</code>
+<code>/dev/udp/LOXBERRY-IP/7001</code>
 
-Mit **Konfigurierte Basisadresse testen** kann geprüft werden, ob der LoxBerry-Webserver unter der gewählten Adresse erreichbar ist. HTTP-Status 200, 301, 401 oder 403 bestätigt die Erreichbarkeit.
+''LOXBERRY-IP'' durch die IP-Adresse des LoxBerry ersetzen. Wenn in den Einstellungen ein anderer Empfangsport gewählt wurde, diesen statt 7001 verwenden.
 
-===== UDP-Konfiguration =====
+==== Befehlsformat ====
 
-Nach **Jetzt lesen** werden alle Geräte mit Zuständen angezeigt. Jeder State kann einzeln aktiviert oder deaktiviert werden. Die Auswahl bleibt bei Updates erhalten.
+Allgemein:
+
+<code>Somfy_GERAET=BEFEHL</code>
+
+Beispiele:
+
+<code>Somfy_Terrassendach_Neu=up</code>
+
+<code>Somfy_Terrassendach_Neu=down</code>
+
+<code>Somfy_Terrassendach_Neu=stop</code>
+
+<code>Somfy_Terrassendach_Neu=my</code>
+
+Befehl mit einem Parameter:
+
+<code>Somfy_Sonnenstoren_links=setClosure:50</code>
+
+Bei mehreren Parametern werden die Werte durch Komma getrennt:
+
+<code>Somfy_Geraet=Befehl:Wert1,Wert2</code>
+
+Das Plugin prüft vor der Ausführung:
+
+  * ob das Gerät im letzten Readback vorhanden ist
+  * ob der Befehl von genau diesem Gerät gemeldet wird
+  * ob die Anzahl Parameter stimmt
+  * ob der Absender laut Einstellung zugelassen ist
+
+Ungültige Telegramme werden nicht an TaHoma weitergeleitet und im Plugin-Log protokolliert.
+
+==== Gerätenamen ====
+
+Auf der Seite **Steuerung** werden pro Befehl zwei UDP-Varianten angeboten, sofern sie unterschiedlich sind:
+
+  * stabiler technischer Geräteschlüssel
+  * lesbarer Gerätename
+
+Der technische Schlüssel ist für langfristige Loxone-Konfigurationen besonders robust. Der lesbare Gerätename ist komfortabler, ändert sich aber bei einer Umbenennung des Somfy-Gerätes.
+
+===== Gerätesteuerung im Plugin =====
+
+Die Seite **Steuerung** zeigt nur die Befehle, welche TaHoma im letzten Readback tatsächlich für das Gerät meldet. Beispiele sind ''up'', ''down'', ''stop'', ''my'', ''setClosure'' oder andere gerätespezifische Befehle.
+
+Direkt beim jeweiligen Befehl wird der passende Loxone-UDP-Befehl angezeigt. HTTP/HTTPS bleibt als einklappbare Alternative erhalten.
+
+Nach einem Web-Befehl kehrt die Oberfläche zur Steuerungsseite und zum zuvor verwendeten Button zurück.
+
+===== UDP-Konfiguration für Rückmeldungen =====
+
+Nach **Jetzt lesen** werden alle Geräte mit Zuständen angezeigt. Jeder State kann einzeln aktiviert oder deaktiviert werden. Die Auswahl bleibt bei normalen Updates erhalten.
+
+Beispiele für Rückmeldungen:
+
+<code>Somfy_Sonnensensor_core_LuminanceState=54853</code>
+
+<code>Somfy_Sonnenstoren_links_core_DeploymentState=49</code>
 
 ===== Heartbeat =====
 
-Nach einem erfolgreichen kompletten Lauf wird gesendet:
+Nach einem erfolgreichen kompletten Readback-Lauf:
 
 <code>Somfy.Heartbeat=1</code>
 
-Bei einem Fehler wird gesendet:
+Bei einem Fehler:
 
 <code>Somfy.Heartbeat=0</code>
 
-===== Gerätesteuerung =====
+Der Heartbeat wird immer als letztes Telegramm des Readback-Laufs gesendet.
 
-Je nach Gerät werden Öffnen, Schliessen, Stop, my und Position angeboten. Unter jedem steuerbaren Gerät befinden sich kopierbare Loxone-Beispielbefehle.
+===== HTTP/HTTPS-Steuerung =====
 
-Beispiel für Öffnen:
+HTTP/HTTPS bleibt als Alternative zur UDP-Steuerung verfügbar. Protokoll und LoxBerry Host/IP werden unter **Einstellungen -> Loxone Beispielbefehle** festgelegt.
 
-<code>https://<BENUTZER>:<PASSWORT>@loxberry.local/admin/plugins/somfy_tahoma_connect/control_exec.cgi?device=io%3A%2F%2F...&command=open</code>
+Beispiel:
 
-Beispiel für Position 50 Prozent:
+<code>https://BENUTZER:PASSWORT@loxberry.local/admin/plugins/somfy_tahoma_connect/control_exec.cgi?device=rts%3A%2F%2F...&command=down</code>
 
-<code>https://<BENUTZER>:<PASSWORT>@loxberry.local/admin/plugins/somfy_tahoma_connect/control_exec.cgi?device=io%3A%2F%2F...&command=setClosure&position=50</code>
+Für Loxone wird ab Version 0.6.1 die UDP-Steuerung empfohlen, weil keine Web-Authentifizierung, langen URLs oder HTTPS-Zertifikatsbehandlung benötigt werden.
 
-===== Loxone-Export =====
+===== Loxone Export =====
 
 Der CSV-Export enthält:
 
-  * ausgewählte UDP-Werte
+  * ausgewählte UDP-Rückmeldewerte
   * Heartbeat
-  * verfügbare Steuerbefehle
-  * die unter Einstellungen gewählte HTTP-/HTTPS-Basisadresse
+  * UDP-Steuerbefehle für alle von TaHoma gemeldeten Gerätebefehle
+  * HTTP/HTTPS-Steuerbefehle als Alternative
+
+===== Dashboard =====
+
+Das Dashboard aktualisiert sich alle 30 Sekunden und zeigt unter anderem:
+
+  * API-/Laufstatus
+  * Heartbeat
+  * Geräteanzahl
+  * ausgewählte UDP-Werte
+  * UDP-Steuerungslistener mit Status und Port
+  * letzten und nächsten Lauf
+  * RSSI und wichtige Gerätezustände
+
+===== Logging =====
+
+Im Plugin-Log werden sowohl Rückmeldungen als auch Steuerbefehle protokolliert.
+
+Bei UDP-Steuerung erscheinen beispielsweise:
+
+<code>UDP empfangen: Somfy_Terrassendach_Neu=down von 192.168.1.20</code>
+
+<code>UDP weitergeleitet: device=... command=down execId=...</code>
+
+Bei Fehlern wird die Ursache protokolliert, zum Beispiel unbekanntes Gerät, nicht unterstützter Befehl oder nicht erlaubter Absender.
+
+===== Sicherheit =====
+
+UDP besitzt keine eigene Authentifizierung. Deshalb ist standardmäßig **Nur ausgewählter Miniserver** aktiviert. Damit akzeptiert der Listener nur UDP-Befehle von der konfigurierten Loxone-IP.
+
+Die Option **Alle Geräte im erreichbaren Netz** sollte nur in einem vertrauenswürdigen, abgeschotteten Netzwerk verwendet werden.
+
+Der UDP-Steuerungsport sollte nicht aus dem Internet erreichbar sein.
 
 ===== Backup und Restore =====
 
-Backup sichert Konfiguration und UDP-Auswahl. Restore stellt beide wieder her. Token und Einstellungen bleiben außerdem bei normalen Plugin-Updates erhalten.
+Backup sichert die Plugin-Konfiguration einschließlich UDP-Steuerungseinstellungen sowie die Auswahl der UDP-Rückmeldewerte. Restore stellt diese Daten wieder her.
 
-===== Scheduler =====
+===== Scheduler und UDP-Listener =====
 
-Der Cron startet den Scheduler jede Minute. Der Scheduler prüft das konfigurierte Intervall, verhindert parallele Läufe und wiederholt fehlgeschlagene Läufe beim nächsten Cron-Aufruf.
+Der LoxBerry-Cron läuft jede Minute.
+
+Er übernimmt zwei Aufgaben:
+
+  * Readback-Scheduler anhand des konfigurierten Intervalls
+  * Überwachung des UDP-Steuerungslisteners
+
+Der Listener läuft dauerhaft im Hintergrund, damit Loxone-Befehle ohne Verzögerung verarbeitet werden. Bei einem Update wird er gestoppt und anschließend neu gestartet. Bei der Deinstallation wird er ebenfalls beendet.
 
 ===== Fehlerbehebung =====
 
-==== Timeout ====
+==== UDP-Befehl kommt nicht an ====
 
-Firewall, IP-Adresse und TCP-Port 8443 prüfen.
+  * UDP-Steuerung in den Einstellungen aktivieren
+  * Empfangsport prüfen, Standard 7001
+  * Loxone-Ausgang auf ''/dev/udp/LOXBERRY-IP/PORT'' konfigurieren
+  * Firewall zwischen Miniserver und LoxBerry prüfen
+  * bei Senderbeschränkung prüfen, ob der richtige Miniserver ausgewählt wurde
+  * zuerst **Jetzt lesen** ausführen, damit Geräte und Befehle im Cache vorhanden sind
+  * Plugin-Log prüfen
+
+==== Befehl wird verworfen ====
+
+Das Plugin akzeptiert nur Befehle, welche TaHoma im letzten Readback für das Zielgerät gemeldet hat. Nach Änderungen an Geräten oder TaHoma-Konfiguration erneut **Jetzt lesen** ausführen.
+
+==== TaHoma nicht erreichbar ====
+
+IP-Adresse, Firewall und TCP-Port 8443 prüfen.
 
 ==== Zertifikatsfehler ====
 
 SSL-Prüfung für die lokale TaHoma API deaktivieren oder die passende CA installieren.
 
-==== Keine UDP-Werte ====
+===== GitHub =====
 
-UDP aktivieren, Miniserver/Port prüfen und gewünschte States in der UDP-Konfiguration auswählen.
+Repository:
 
-==== Loxone-Befehl funktioniert nicht ====
+<code>https://github.com/fuul1984/loxberry-plugin-somfy-tahoma-connect</code>
 
-  * HTTP/HTTPS passend zum LoxBerry-Webserver wählen
-  * Hostname/IP testen
-  * Benutzer und Passwort in der URL ersetzen
-  * Loxone muss den LoxBerry erreichen können
-  * Bei HTTPS muss Loxone das verwendete Zertifikat akzeptieren
+Releases:
+
+<code>https://github.com/fuul1984/loxberry-plugin-somfy-tahoma-connect/releases</code>
 
 ===== Version =====
 
-Aktueller Stand: **0.5.11**
+Aktueller Stand: **0.6.1**
 
 
-===== Dynamische Gerätesteuerung =====
-
-Ab Version 0.5.11 verwendet das Plugin exakt die Befehle, welche die TaHoma für jedes Gerät meldet. Beispiele sind up, down, stop, my, setClosure oder weitere gerätespezifische Commands. Die verfügbaren Befehle werden nach einem Readback auf der Seite **Steuerung** angezeigt.
+Hinweis ab Version 0.6.1: Bei **Erlaubter Sender** werden die in der LoxBerry-Grundkonfiguration hinterlegten Miniserver mit Name und IP direkt zur Auswahl angezeigt.

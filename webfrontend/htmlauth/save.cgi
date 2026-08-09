@@ -7,6 +7,29 @@ sub trim{my$v=shift//'';$v=~s/^\s+|\s+$//g;$v}
 $cfg->{TAHOMA_HOST}=trim($q->param('host')); $cfg->{TAHOMA_TOKEN}=trim($q->param('token'));
 $cfg->{TAHOMA_PORT}=int($q->param('tahoma_port')||8443); $cfg->{API_TIMEOUT}=int($q->param('timeout')||20);
 $cfg->{SSL_VERIFY}=defined$q->param('ssl_verify')?'true':'false'; $cfg->{UDP_ENABLED}=defined$q->param('udp_enabled')?'true':'false';
+$cfg->{UDP_CONTROL_ENABLED}=defined$q->param('udp_control_enabled')?'true':'false';
+$cfg->{UDP_CONTROL_PORT}=int($q->param('udp_control_port')||7001);
+my $udp_control_source=trim($q->param('udp_control_source'));
+if($udp_control_source eq 'any'){
+    $cfg->{UDP_CONTROL_SOURCE_MODE}='any';
+    $cfg->{UDP_CONTROL_MSNO}='';
+    $cfg->{UDP_CONTROL_ALLOWED_IP}='';
+} elsif($udp_control_source =~ /^ms:(.+)$/){
+    my $wanted=$1; my $ms=find_server($wanted);
+    if($ms){
+        $cfg->{UDP_CONTROL_SOURCE_MODE}='miniserver';
+        $cfg->{UDP_CONTROL_MSNO}=$ms->{no};
+        $cfg->{UDP_CONTROL_ALLOWED_IP}=$ms->{host};
+    } else {
+        $cfg->{UDP_CONTROL_SOURCE_MODE}='miniserver';
+        $cfg->{UDP_CONTROL_MSNO}=$wanted;
+        $cfg->{UDP_CONTROL_ALLOWED_IP}='';
+    }
+} else {
+    $cfg->{UDP_CONTROL_SOURCE_MODE}='miniserver';
+    $cfg->{UDP_CONTROL_MSNO}='';
+    $cfg->{UDP_CONTROL_ALLOWED_IP}='';
+}
 my $command_protocol=lc(trim($q->param('loxone_command_protocol'))); $command_protocol='https' unless $command_protocol=~/^(?:http|https)$/;
 my $command_host=trim($q->param('loxone_command_host')); $command_host=~s{^https?://}{}i; $command_host=~s{/.*$}{};
 $cfg->{LOXONE_COMMAND_PROTOCOL}=$command_protocol; $cfg->{LOXONE_COMMAND_HOST}=$command_host;
@@ -26,6 +49,8 @@ if(length $msno){
 if(($cfg->{UDP_ENABLED}//'false') eq 'true' && !length($cfg->{UDP_HOST}//'')){
     push @err,'Für UDP muss ein Miniserver gewählt oder eine manuelle Ziel-IP eingetragen werden.';
 }
+push @err,'Ungültiger UDP-Steuerungsport.' if ($cfg->{UDP_CONTROL_PORT}//0) < 1 || ($cfg->{UDP_CONTROL_PORT}//0) > 65535;
+if(($cfg->{UDP_CONTROL_ENABLED}//'false') eq 'true' && ($cfg->{UDP_CONTROL_SOURCE_MODE}//'miniserver') eq 'miniserver' && !length($cfg->{UDP_CONTROL_ALLOWED_IP}//'')){ push @err,'Für die UDP-Steuerung muss unter Erlaubter Sender ein Miniserver aus der LoxBerry-Grundkonfiguration gewählt werden.'; }
 my $ok=0; if(!@err){eval{config::write_config($cfg);$ok=1};push@err,$@ if$@;}
 LoxBerry::Web::lbheader('Somfy TaHoma Connect - Speichern','','');
 print <<"HTML";
@@ -50,7 +75,7 @@ HTML
 my $class=$ok?'somfy-ok':'somfy-error';
 my $title=$ok?'Einstellungen gespeichert':'Einstellungen nicht gespeichert';
 print '<div class="somfy-banner '.$class.'"><strong>'.$title.'</strong>';
-if($ok){ print '<br>Die Konfiguration wurde erfolgreich übernommen.</div><div class="somfy-actions"><a class="somfy-btn somfy-btn-green" href="sync.cgi">Jetzt Geräte lesen</a><a class="somfy-btn" href="udp_test.cgi">UDP testen</a><a class="somfy-btn somfy-btn-grey" href="settings.cgi">Zurück zu den Einstellungen</a><a class="somfy-btn somfy-btn-grey" href="index.cgi">Zur Startseite</a></div>'; }
+if($ok){ print '<br>Die Konfiguration wurde erfolgreich übernommen. Der UDP-Steuerungslistener übernimmt Änderungen spätestens beim nächsten 1-Minuten-Cronlauf.</div><div class="somfy-actions"><a class="somfy-btn somfy-btn-green" href="sync.cgi">Jetzt Geräte lesen</a><a class="somfy-btn" href="udp_test.cgi">UDP testen</a><a class="somfy-btn somfy-btn-grey" href="settings.cgi">Zurück zu den Einstellungen</a><a class="somfy-btn somfy-btn-grey" href="index.cgi">Zur Startseite</a></div>'; }
 else { print '<br>Bitte korrigiere die folgenden Angaben.</div><ul><li>'.join('</li><li>',map { html_escape($_) } @err).'</li></ul><div class="somfy-actions"><a class="somfy-btn somfy-btn-grey" href="settings.cgi">Zurück zu den Einstellungen</a></div>'; }
 print '</div></div>';
 LoxBerry::Web::lbfooter(); exit($ok?0:1);

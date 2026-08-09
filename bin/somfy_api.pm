@@ -12,7 +12,7 @@ sub _ua {
     my $ssl_mode=$verify ? IO::Socket::SSL::SSL_VERIFY_PEER() : IO::Socket::SSL::SSL_VERIFY_NONE();
     my $ua=LWP::UserAgent->new(timeout=>$timeout||20);
     $ua->ssl_opts(verify_hostname=>$verify?1:0,SSL_verify_mode=>$ssl_mode);
-    $ua->agent('Somfy-TaHoma-Connect/0.5.7');
+    $ua->agent('Somfy-TaHoma-Connect/0.6.0');
     return $ua;
 }
 sub _base {

@@ -1,7 +1,7 @@
 # Somfy TaHoma Connect für LoxBerry
 
 **Status:** Beta  
-**Aktuelle Version:** 0.5.11  
+**Aktuelle Version:** 0.6.1  
 **Minimum LoxBerry:** 4.0.0
 
 Lokale Anbindung einer Somfy TaHoma Switch an LoxBerry und Loxone. Das Plugin liest Geräte und Zustände über die lokale Developer API, sendet frei wählbare Werte per UDP und kann unterstützte io-Geräte steuern.
@@ -61,7 +61,7 @@ Das Plugin verwendet die integrierte LoxBerry-AutoUpdate-Funktion.
 - Vorabversionen: `prerelease.cfg`
 - Installationspakete: GitHub Releases
 
-Nach der einmaligen manuellen Installation von Version 0.5.11 werden zukünftige Versionen von LoxBerry erkannt. Vorabversionen werden nur angezeigt, wenn sie in der LoxBerry-Pluginverwaltung zugelassen sind.
+Nach der einmaligen manuellen Installation von Version 0.6.1 werden zukünftige Versionen von LoxBerry erkannt. Vorabversionen werden nur angezeigt, wenn sie in der LoxBerry-Pluginverwaltung zugelassen sind.
 
 
 ## Dynamische Gerätesteuerung
@@ -72,3 +72,25 @@ Die Steuerungsseite verwendet exakt die Befehle, die das jeweilige Gerät im lok
 ### Bedienfluss der Steuerung
 
 Nach einem Befehl aus der Weboberfläche kehrt das Plugin automatisch zur Gerätesteuerung zurück, hebt den verwendeten Befehl hervor und zeigt Status sowie Execution-ID direkt an dieser Stelle an. Direkte Loxone-URLs behalten ihre eigenständige Rückmeldeseite.
+
+
+## UDP-Steuerung von Loxone (ab 0.6.1)
+
+Neben der UDP-Ausgabe von TaHoma-Zuständen kann das Plugin jetzt auch Steuerbefehle von Loxone empfangen. Standardport ist `7001`.
+
+Beispiele:
+
+```text
+Somfy_Terrassendach_Neu=up
+Somfy_Terrassendach_Neu=down
+Somfy_Terrassendach_Neu=stop
+Somfy_Sonnenstoren_links=setClosure:50
+```
+
+Loxone UDP-Ziel:
+
+```text
+/dev/udp/<LOXBERRY-IP>/7001
+```
+
+Die Befehle werden gegen den letzten TaHoma-Readback validiert. Standardmäßig werden nur Telegramme vom ausgewählten Miniserver akzeptiert. HTTP/HTTPS-Steuerung bleibt als Alternative bestehen.

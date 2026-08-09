@@ -22,4 +22,10 @@ if [ -f "$UDP_SELECTION_BACKUP" ]; then
     rm -f "$UDP_SELECTION_BACKUP"
 fi
 
+if command -v runuser >/dev/null 2>&1; then
+    runuser -u loxberry -- /usr/bin/perl /opt/loxberry/bin/plugins/somfy_tahoma_connect/somfy_udp_listener.pl --ensure >/dev/null 2>&1 || true
+else
+    su -s /bin/sh loxberry -c "/usr/bin/perl /opt/loxberry/bin/plugins/somfy_tahoma_connect/somfy_udp_listener.pl --ensure" >/dev/null 2>&1 || true
+fi
+
 exit 0

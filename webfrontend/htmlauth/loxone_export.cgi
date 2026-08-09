@@ -37,7 +37,7 @@ print '<div class="somfy-stat"><div>UDP-Werte</div><div class="somfy-num">' . $s
 print '<div class="somfy-stat"><div>Heartbeat</div><div class="somfy-num">1</div></div>';
 print '<div class="somfy-stat"><div>Geraetebefehle</div><div class="somfy-num">' . $command_count . '</div></div>';
 print '</div>';
-print '<div class="notice"><strong>Enthalten:</strong> ausgewaehlte UDP-Eingaenge, Somfy.Heartbeat sowie konfigurierte HTTP- oder HTTPS-Beispiele fuer Oeffnen, Schliessen, Stop, my und Position - sofern das Geraet diese Befehle anbietet.</div>';
+print '<div class="notice"><strong>Enthalten:</strong> ausgewaehlte UDP-Eingaenge, Somfy.Heartbeat sowie UDP-Steuerbefehle (empfohlen) sowie HTTP-/HTTPS-Alternativen fuer alle von TaHoma gemeldeten Befehle.</div>';
 print '<a class="somfy-btn somfy-btn-green" href="loxone_export_download.cgi">CSV herunterladen</a>';
 print '<a class="somfy-btn somfy-btn-grey" href="control.cgi">Steuerbefehle anzeigen</a>';
 print '</div></div>';

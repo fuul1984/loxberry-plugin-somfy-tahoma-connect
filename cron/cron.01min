@@ -4,6 +4,9 @@
 # Der Scheduler prüft das Intervall aus somfy.cfg.
 # Die eigentliche Protokollierung erfolgt über logger.pm.
 
+# UDP-Steuerungslistener starten/überwachen.
+/usr/bin/perl /opt/loxberry/bin/plugins/somfy_tahoma_connect/somfy_udp_listener.pl --ensure >/dev/null 2>&1
+
 /usr/bin/perl \
     /opt/loxberry/bin/plugins/somfy_tahoma_connect/somfy_scheduler.pl \
     >/dev/null 2>&1

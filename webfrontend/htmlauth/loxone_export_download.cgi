@@ -6,6 +6,7 @@ use JSON::PP ();
 use Encode qw(encode_utf8);
 use lib '/opt/loxberry/bin/plugins/somfy_tahoma_connect';
 use config;
+use somfy_control qw(udp_command_examples);
 
 my $DATA = '/opt/loxberry/data/plugins/somfy_tahoma_connect';
 my $devices = [];
@@ -96,6 +97,14 @@ for my $device (@$devices) {
             my $address = join('_', $prefix, $device_key, $state_key);
             print row('UDP','Statuswert',$device->{label},$state,$address,$address . '=\\v');
         }
+    }
+}
+
+# UDP command examples for every command actually reported by the TaHoma setup.
+my $udp_control_port=$cfg->{UDP_CONTROL_PORT}//7001;
+for my $device (@$devices) {
+    for my $ex (@{udp_command_examples($device,$cfg->{UDP_PREFIX}//'Somfy')}) {
+        print row('UDP-CONTROL','Steuerbefehl',$device->{label},$ex->{command},$ex->{telegram},'/dev/udp/'.$command_host.'/'.$udp_control_port);
     }
 }
 

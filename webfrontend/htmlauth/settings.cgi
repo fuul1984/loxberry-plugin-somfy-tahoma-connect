@@ -19,6 +19,18 @@ $command_protocol='https' unless $command_protocol=~/^(?:http|https)$/;
 my $proto_http=$command_protocol eq 'http'?'selected':'';
 my $proto_https=$command_protocol eq 'https'?'selected':'';
 my $command_host=e($cfg->{LOXONE_COMMAND_HOST}//'loxberry.local');
+my $udp_control=(($cfg->{UDP_CONTROL_ENABLED}//'false') eq 'true')?'checked':''; my $udp_control_port=e($cfg->{UDP_CONTROL_PORT}//7001);
+my $udp_control_source=lc($cfg->{UDP_CONTROL_SOURCE_MODE}//'miniserver'); $udp_control_source='miniserver' unless $udp_control_source=~/^(?:miniserver|any)$/;
+my $udp_control_msno=$cfg->{UDP_CONTROL_MSNO}//''; my $udp_control_allowed_ip=$cfg->{UDP_CONTROL_ALLOWED_IP}//'';
+my $source_options='';
+for my $m (@servers){
+    my $val='ms:'.$m->{no};
+    my $sel=($udp_control_source eq 'miniserver' && ((length($udp_control_msno) && "$m->{no}" eq "$udp_control_msno") || (!length($udp_control_msno) && length($udp_control_allowed_ip) && $m->{host} eq $udp_control_allowed_ip)))?' selected':'';
+    $source_options.='<option value="'.e($val).'"'.$sel.'>'.e($m->{name}.' ('.$m->{host}.')').'</option>';
+}
+my $src_any=$udp_control_source eq 'any'?' selected':'';
+$source_options.='<option value="any"'.$src_any.'>Alle Geräte im erreichbaren Netz</option>';
+if(!@servers){ $source_options='<option value="" disabled selected>Kein Miniserver in der LoxBerry-Grundkonfiguration gefunden</option><option value="any"'.$src_any.'>Alle Geräte im erreichbaren Netz</option>'; }
 LoxBerry::Web::lbheader('Somfy TaHoma Connect - Einstellungen','','');
 print <<"HTML";
 <style>
@@ -53,6 +65,13 @@ $ms_notice
 <label>UDP-Port</label><input type="number" name="udp_port" value="$udp_port" min="1" max="65535">
 <label>UDP-Präfix</label><input name="prefix" value="$prefix">
 <label>UDP-Sendeverhalten</label><select name="udp_send_mode"><option value="all" $mode_all>Alle ausgewählten Werte bei jedem Lauf senden</option><option value="changes" $mode_changes>Nur geänderte ausgewählte Werte senden</option></select><div class="somfy-help">Im Modus "Alle" werden die ausgewählten Werte in jedem eingestellten Intervall erneut an Loxone übertragen.</div>
+</div></div>
+
+<div class="somfy-card"><h2>Loxone UDP-Steuerung</h2><div class="somfy-grid">
+<label>UDP-Steuerung empfangen</label><input type="checkbox" name="udp_control_enabled" $udp_control><div class="somfy-help">Empfängt kurze Befehle von Loxone und leitet sie an die lokale TaHoma API weiter.</div>
+<label>Empfangsport</label><input type="number" name="udp_control_port" value="$udp_control_port" min="1" max="65535"><div class="somfy-help">Standard: 7001. Dieser UDP-Port muss vom Miniserver zum LoxBerry erreichbar sein.</div>
+<label>Erlaubter Sender</label><select name="udp_control_source">$source_options</select><div class="somfy-help">Die Miniserver werden direkt aus der LoxBerry-Grundkonfiguration gelesen. Empfohlen: genau den Miniserver auswählen, der die Somfy-Befehle sendet.</div>
+<label>Format</label><div class="mono">Somfy_Geraet=down<br>Somfy_Geraet=up<br>Somfy_Geraet=stop<br>Somfy_Geraet=setClosure:50</div><div class="somfy-help">Die tatsächlich erlaubten Befehle werden dynamisch aus dem letzten TaHoma-Readback geprüft.</div>
 </div></div>
 <div class="somfy-card"><h2>Loxone Beispielbefehle</h2><div class="somfy-grid">
 <label>Protokoll</label><select name="loxone_command_protocol"><option value="https" $proto_https>HTTPS (empfohlen)</option><option value="http" $proto_http>HTTP</option></select><div class="somfy-help">Wird für die Beispielbefehle auf der Steuerungsseite und im CSV-Export verwendet.</div>
