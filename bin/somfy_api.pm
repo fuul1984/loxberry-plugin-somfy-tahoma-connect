@@ -12,7 +12,7 @@ sub _ua {
     my $ssl_mode=$verify ? IO::Socket::SSL::SSL_VERIFY_PEER() : IO::Socket::SSL::SSL_VERIFY_NONE();
     my $ua=LWP::UserAgent->new(timeout=>$timeout||20);
     $ua->ssl_opts(verify_hostname=>$verify?1:0,SSL_verify_mode=>$ssl_mode);
-    $ua->agent('Somfy-TaHoma-Connect/0.6.0');
+    $ua->agent('Somfy-TaHoma-Connect/0.6.2');
     return $ua;
 }
 sub _base {
@@ -100,10 +100,24 @@ sub _command_nparams {
     return scalar(keys %{$cmd->{parameters}}) if ref($cmd->{parameters}) eq 'HASH';
     return 0;
 }
+sub _normalize_state_value {
+    my ($value)=@_;
+    return undef unless defined $value;
+    # JSON-Booleans bereits beim Einlesen zu echten Loxone-Werten 0/1 normalisieren.
+    return $value ? 1 : 0 if JSON::PP::is_bool($value);
+    # Manche Gateways/Firmwares liefern Bool-Werte als Text. Nur true/false anfassen.
+    if (!ref($value)) {
+        my $text="$value";
+        $text =~ s/^\s+|\s+$//g;
+        return 1 if lc($text) eq 'true';
+        return 0 if lc($text) eq 'false';
+    }
+    return $value;
+}
 sub normalize_devices {
     my($setup)=@_; my @devices;
     for my$d(@{$setup->{devices}||[]}){
-      my%states; for my$s(@{$d->{states}||[]}){next unless defined$s->{name};$states{$s->{name}}=$s->{value};}
+      my%states; for my$s(@{$d->{states}||[]}){next unless defined$s->{name};$states{$s->{name}}=_normalize_state_value($s->{value});}
       my$url=$d->{deviceURL}//''; my$key=$url;$key=~s{.*/}{};$key=~s/[^A-Za-z0-9_]+/_/g;$key||='device_'.(scalar(@devices)+1);
       my @commands;
       if(ref($d->{definition})eq'HASH'){

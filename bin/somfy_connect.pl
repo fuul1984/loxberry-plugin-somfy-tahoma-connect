@@ -10,7 +10,7 @@ my $cfg=config::read_config(); die "Konfiguration nicht lesbar\n" unless $cfg;
 exit 0 unless (($cfg->{PLUGIN_ENABLED}//'true') eq 'true');
 my $start=time; my $sent=0; my $errors=0; my $changed=0;
 write_running_status($start);
-logger::info('Somfy TaHoma Connect 0.6.0 gestartet');
+logger::info('Somfy TaHoma Connect 0.6.2 gestartet');
 my ($setup,$api_error)=somfy_api::get_setup($cfg->{TAHOMA_HOST},$cfg->{TAHOMA_PORT},$cfg->{TAHOMA_TOKEN},(($cfg->{SSL_VERIFY}//'false') eq 'true'),$cfg->{API_TIMEOUT});
 if (!$setup) {
   logger::error($api_error);
@@ -101,7 +101,7 @@ sub normalize_udp_value {
   my ($value)=@_; return '' unless defined $value;
   # JSON::PP-Bools und textuelle Bool-Werte werden zu 0/1.
   if (JSON::PP::is_bool($value)) { return $value ? 1 : 0; }
-  my $text="$value"; my $lc=lc($text);
+  my $text="$value"; $text =~ s/^\s+|\s+$//g; my $lc=lc($text);
   my %map=(
     'true'=>1, 'false'=>0,
     'available'=>1, 'unavailable'=>0,

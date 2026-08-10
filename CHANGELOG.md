@@ -1,5 +1,13 @@
 ## 0.6.1
 
+
+## 0.6.2
+
+- Dashboard-Version vollständig auf 0.6.2 vereinheitlicht und Footer verwendet nun die Version aus `plugin.cfg`.
+- JSON-Boolean-Werte werden bereits beim TaHoma-Readback als `1`/`0` normalisiert.
+- Textuelle `True`/`False`-Werte werden unabhängig von Groß-/Kleinschreibung und umgebenden Leerzeichen als `1`/`0` behandelt.
+- Gerätecache, UDP-Konfiguration und UDP-Ausgabe verwenden dadurch konsistente Boolean-Werte.
+
 - "Erlaubter Sender" der UDP-Steuerung zeigt alle Miniserver aus der LoxBerry-Grundkonfiguration mit Name und IP.
 - Senderfreigabe ist unabhängig vom Miniserver für UDP-Rückmeldungen.
 - Erlaubte Sender-IP wird separat als `UDP_CONTROL_ALLOWED_IP` gespeichert.

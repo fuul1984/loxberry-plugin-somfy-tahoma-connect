@@ -1,10 +1,10 @@
 ====== Somfy TaHoma Connect ======
 
 **Status:** Beta / Community-Test  
-**Version:** 0.6.1  
+**Version:** 0.6.2  
 **Minimum LoxBerry:** 4.0.0
 
-Somfy TaHoma Connect verbindet eine Somfy TaHoma Switch über die lokale Developer API mit LoxBerry und Loxone. Zustände werden lokal gelesen und per UDP an Loxone gesendet. Ab Version 0.6.1 können Loxone-Befehle zusätzlich direkt per UDP an das Plugin geschickt und lokal an TaHoma weitergeleitet werden.
+Somfy TaHoma Connect verbindet eine Somfy TaHoma Switch über die lokale Developer API mit LoxBerry und Loxone. Zustände werden lokal gelesen und per UDP an Loxone gesendet. Ab Version 0.6.2 können Loxone-Befehle zusätzlich direkt per UDP an das Plugin geschickt und lokal an TaHoma weitergeleitet werden.
 
 ===== Funktionen =====
 
@@ -168,7 +168,7 @@ Beispiel:
 
 <code>https://BENUTZER:PASSWORT@loxberry.local/admin/plugins/somfy_tahoma_connect/control_exec.cgi?device=rts%3A%2F%2F...&command=down</code>
 
-Für Loxone wird ab Version 0.6.1 die UDP-Steuerung empfohlen, weil keine Web-Authentifizierung, langen URLs oder HTTPS-Zertifikatsbehandlung benötigt werden.
+Für Loxone wird ab Version 0.6.2 die UDP-Steuerung empfohlen, weil keine Web-Authentifizierung, langen URLs oder HTTPS-Zertifikatsbehandlung benötigt werden.
 
 ===== Loxone Export =====
 
@@ -262,7 +262,18 @@ Releases:
 
 ===== Version =====
 
-Aktueller Stand: **0.6.1**
+Aktueller Stand: **0.6.2**
 
 
-Hinweis ab Version 0.6.1: Bei **Erlaubter Sender** werden die in der LoxBerry-Grundkonfiguration hinterlegten Miniserver mit Name und IP direkt zur Auswahl angezeigt.
+Hinweis ab Version 0.6.2: Bei **Erlaubter Sender** werden die in der LoxBerry-Grundkonfiguration hinterlegten Miniserver mit Name und IP direkt zur Auswahl angezeigt.
+
+### Boolean-Werte
+
+Somfy-Zustände vom Typ Boolean werden vom Plugin einheitlich als numerische Loxone-Werte übertragen und angezeigt:
+
+```text
+true / True  -> 1
+false / False -> 0
+```
+
+Die Normalisierung erfolgt bereits beim Einlesen der TaHoma-Zustände.
