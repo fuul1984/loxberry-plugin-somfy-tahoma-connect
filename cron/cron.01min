@@ -1,14 +1,12 @@
 #!/bin/bash
+# Somfy TaHoma Connect - 1-Minuten-Wächter
+# Nach Reboot/temporären Startproblemen sorgt jeder Cron-Lauf erneut dafür,
+# dass Listener und Scheduler verfügbar sind.
 
-# Somfy TaHoma Connect Scheduler
-# Der Scheduler prüft das Intervall aus somfy.cfg.
-# Die eigentliche Protokollierung erfolgt über logger.pm.
+PERL=/usr/bin/perl
+PLUGIN=/opt/loxberry/bin/plugins/somfy_tahoma_connect
 
-# UDP-Steuerungslistener starten/überwachen.
-/usr/bin/perl /opt/loxberry/bin/plugins/somfy_tahoma_connect/somfy_udp_listener.pl --ensure >/dev/null 2>&1
-
-/usr/bin/perl \
-    /opt/loxberry/bin/plugins/somfy_tahoma_connect/somfy_scheduler.pl \
-    >/dev/null 2>&1
+"$PERL" "$PLUGIN/somfy_udp_listener.pl" --ensure >/dev/null 2>&1 || true
+"$PERL" "$PLUGIN/somfy_scheduler.pl" >/dev/null 2>&1 || true
 
 exit 0

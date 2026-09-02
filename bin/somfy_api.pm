@@ -6,13 +6,14 @@ use HTTP::Request;
 use IO::Socket::SSL ();
 use JSON::PP qw(decode_json encode_json);
 use Time::HiRes qw(sleep);
+use somfy_version qw(user_agent);
 
 sub _ua {
     my ($verify,$timeout)=@_;
     my $ssl_mode=$verify ? IO::Socket::SSL::SSL_VERIFY_PEER() : IO::Socket::SSL::SSL_VERIFY_NONE();
     my $ua=LWP::UserAgent->new(timeout=>$timeout||20);
     $ua->ssl_opts(verify_hostname=>$verify?1:0,SSL_verify_mode=>$ssl_mode);
-    $ua->agent('Somfy-TaHoma-Connect/0.6.2');
+    $ua->agent(user_agent());
     return $ua;
 }
 sub _base {
@@ -28,7 +29,19 @@ sub _json_request {
         $req->header('Content-Type'=>'application/json');
         $req->content(encode_json($body));
     }
-    my $res=_ua($verify,$timeout)->request($req);
+    # Nur idempotente GET-Abfragen werden bei temporären Netzwerk-/Serverfehlern
+    # wiederholt. POST-Steuerbefehle werden bewusst nie automatisch wiederholt,
+    # damit ein Somfy-Befehl nicht doppelt ausgeführt werden kann.
+    my $attempts = uc($method) eq 'GET' ? 3 : 1;
+    my $res;
+    for my $try (1..$attempts) {
+        $res=_ua($verify,$timeout)->request($req);
+        last if $res->is_success;
+        my $code=$res->code||0;
+        my $temporary = ($code==0 || $code==408 || $code==429 || $code==500 || $code==502 || $code==503 || $code==504 || $code>=590);
+        last unless $temporary && $try < $attempts;
+        sleep(0.5 * $try);
+    }
     my $content=$res->decoded_content(charset=>'none');
     return (undef,'HTTP '.$res->status_line.($content ne ''?": $content":''),$res) unless $res->is_success;
     return ({},undef,$res) if !defined($content) || $content eq '';

@@ -2,29 +2,42 @@ package config;
 use strict;
 use warnings;
 use File::Spec;
+use File::Path qw(make_path);
+use File::Basename qw(dirname);
+
+sub _canonical_file {
+    if (defined $ENV{LBPCONFIG} && length $ENV{LBPCONFIG}) {
+        return $ENV{LBPCONFIG} if $ENV{LBPCONFIG} =~ /\.cfg$/i;
+        return File::Spec->catfile($ENV{LBPCONFIG}, 'somfy.cfg');
+    }
+    return '/opt/loxberry/config/plugins/somfy_tahoma_connect/somfy.cfg';
+}
 
 sub _candidates {
-    my @files;
-    push @files, File::Spec->catfile($ENV{LBPCONFIG}, 'somfy.cfg') if $ENV{LBPCONFIG};
-    push @files,
+    my @files = (
+        _canonical_file(),
         '/opt/loxberry/config/plugins/somfy_tahoma_connect/somfy.cfg',
         '/opt/loxberry/config/plugins/somfy_tahoma_connect/somfy_tahoma.cfg',
-        '/opt/loxberry/config/plugins/somfy_tahoma_connect/somfy_tahoma_connect.cfg';
+        '/opt/loxberry/config/plugins/somfy_tahoma_connect/somfy_tahoma_connect.cfg',
+    );
     my %seen;
-    return grep { !$seen{$_}++ } @files;
+    return grep { defined($_) && length($_) && !$seen{$_}++ } @files;
 }
 
 sub config_file {
     for my $file (_candidates()) {
         return $file if -f $file;
     }
-    return (_candidates())[0];
+    return _canonical_file();
 }
 
 sub read_config {
     my %cfg;
     my $file = config_file();
-    open(my $fh, '<', $file) or die "Kann Konfigurationsdatei nicht öffnen: $file ($!)\n";
+    # Eine fehlende Konfiguration darf keine CGI-Seite mit HTTP 500 abbrechen.
+    # Die Oberfläche zeigt dann Defaults; gespeichert wird erst nach Benutzereingabe.
+    return \%cfg unless defined($file) && -f $file;
+    open(my $fh, '<', $file) or return \%cfg;
     while (my $line = <$fh>) {
         chomp $line; $line =~ s/\r//g;
         next if $line =~ /^\s*$/ || $line =~ /^\s*[#;]/;
@@ -36,13 +49,20 @@ sub read_config {
 
 sub write_config {
     my ($cfg) = @_;
+    die "Ungültige Konfiguration\n" unless ref($cfg) eq 'HASH';
     my $file = config_file();
-    open(my $fh, '>', $file) or die "Kann Konfigurationsdatei nicht schreiben: $file ($!)\n";
+    my $dir = dirname($file);
+    make_path($dir) unless -d $dir;
+    my $tmp = "$file.tmp.$$";
+    open(my $fh, '>', $tmp) or die "Kann Konfigurationsdatei nicht schreiben: $tmp ($!)\n";
     for my $key (sort keys %{$cfg}) {
         my $value = defined $cfg->{$key} ? $cfg->{$key} : '';
+        $value =~ s/[\r\n]+/ /g;
         print {$fh} "$key=$value\n";
     }
-    close $fh;
+    close($fh) or die "Kann Konfigurationsdatei nicht schließen: $tmp ($!)\n";
+    chmod 0600, $tmp;
+    rename($tmp, $file) or do { unlink $tmp; die "Kann Konfigurationsdatei nicht ersetzen: $file ($!)\n"; };
     return 1;
 }
 1;

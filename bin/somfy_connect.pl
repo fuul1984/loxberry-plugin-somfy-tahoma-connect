@@ -1,16 +1,24 @@
 #!/usr/bin/perl
 use strict; use warnings; use utf8;
-use POSIX qw(strftime); use File::Path qw(make_path); use JSON::PP qw(encode_json decode_json);
+use POSIX qw(strftime); use File::Path qw(make_path); use JSON::PP qw(encode_json decode_json); use Fcntl qw(:flock);
 use lib "/opt/loxberry/bin/plugins/somfy_tahoma_connect";
-use config; use somfy_api; use logger; use udp;
+use config; use somfy_api; use logger; use udp; use somfy_version qw(plugin_version);
 my $DATA_DIR='/opt/loxberry/data/plugins/somfy_tahoma_connect';
 my $STATUS_FILE="$DATA_DIR/status.cfg"; my $CACHE_FILE="$DATA_DIR/devices_cache.json"; my $UDP_SELECTION_FILE="$DATA_DIR/udp_selection.json";
 make_path($DATA_DIR) unless -d $DATA_DIR;
+# Globaler Worker-Lock: schützt auch manuelle Abrufe (sync.cgi) gegen parallele
+# Scheduler-/Worker-Läufe. Ein gesperrter Lauf gilt nicht als erfolgreich.
+my $WORKER_LOCK="$DATA_DIR/worker.lock";
+open(my $worker_lock_fh,'>>',$WORKER_LOCK) or die "Worker-Lock nicht schreibbar: $!\n";
+unless (flock($worker_lock_fh, LOCK_EX | LOCK_NB)) {
+  logger::warning('Somfy Worker läuft bereits; paralleler Start verworfen');
+  exit 75;
+}
 my $cfg=config::read_config(); die "Konfiguration nicht lesbar\n" unless $cfg;
 exit 0 unless (($cfg->{PLUGIN_ENABLED}//'true') eq 'true');
 my $start=time; my $sent=0; my $errors=0; my $changed=0;
 write_running_status($start);
-logger::info('Somfy TaHoma Connect 0.6.2 gestartet');
+logger::info('Somfy TaHoma Connect '.plugin_version().' gestartet');
 my ($setup,$api_error)=somfy_api::get_setup($cfg->{TAHOMA_HOST},$cfg->{TAHOMA_PORT},$cfg->{TAHOMA_TOKEN},(($cfg->{SSL_VERIFY}//'false') eq 'true'),$cfg->{API_TIMEOUT});
 if (!$setup) {
   logger::error($api_error);

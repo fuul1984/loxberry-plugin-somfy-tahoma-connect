@@ -4,7 +4,7 @@ use warnings;
 use utf8;
 use LWP::UserAgent;
 use lib '/opt/loxberry/bin/plugins/somfy_tahoma_connect';
-use config;
+use config; use somfy_version qw(user_agent);
 use somfy_ui qw(css nav esc);
 require LoxBerry::Web;
 binmode STDOUT, ':encoding(UTF-8)';
@@ -20,7 +20,7 @@ my ($ok, $message, $status) = (0, '', '');
 if (!$host) {
     $message = 'Kein LoxBerry Hostname oder keine IP-Adresse konfiguriert.';
 } else {
-    my $ua = LWP::UserAgent->new(timeout => 8, agent => 'Somfy-TaHoma-Connect/0.5.7');
+    my $ua = LWP::UserAgent->new(timeout => 8, agent => user_agent());
     $ua->ssl_opts(verify_hostname => 0, SSL_verify_mode => 0x00) if $protocol eq 'https';
     my $res = eval { $ua->head($url) };
     if ($@) {

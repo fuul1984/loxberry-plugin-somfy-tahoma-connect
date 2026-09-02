@@ -5,6 +5,8 @@ use utf8;
 use CGI;
 use JSON::PP ();
 use File::Path qw(make_path);
+use lib '/opt/loxberry/bin/plugins/somfy_tahoma_connect';
+use somfy_version qw(plugin_version);
 require LoxBerry::Web;
 
 binmode STDOUT, ':encoding(UTF-8)';
@@ -77,8 +79,9 @@ print <<'HTML';
 <div class="somfy-wrap">
 <nav class="somfy-nav"><a href="index.cgi">Startseite</a><a href="settings.cgi">Einstellungen</a><a href="udp_config.cgi">UDP-Konfiguration</a><a href="control.cgi">Steuerung</a><a href="backup.cgi">Backup</a><a href="loxone_export.cgi">Loxone-Export</a><a href="sync.cgi">Jetzt Werte lesen</a><a href="udp_test.cgi">UDP-Test</a></nav>
 <section class="somfy-card">
-<h2>UDP-Auswahl speichern <small>0.5.7</small></h2>
+<h2>UDP-Auswahl speichern</h2>
 HTML
+print '<p class="somfy-muted">Version '.html_escape(plugin_version()).'</p>';
 
 if ($ok) {
     my $count = scalar keys %selected;

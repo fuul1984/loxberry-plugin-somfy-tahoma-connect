@@ -1,9 +1,9 @@
 #!/usr/bin/perl
 use strict;use warnings;use utf8;use POSIX qw(strftime);use JSON::PP ();
-use lib '/opt/loxberry/bin/plugins/somfy_tahoma_connect';use config;use somfy_ui qw(css nav esc category icon protocol);
+use lib '/opt/loxberry/bin/plugins/somfy_tahoma_connect';use config;use somfy_ui qw(css nav esc category icon protocol);use somfy_version qw(plugin_version);
 require LoxBerry::Web;binmode STDOUT,':encoding(UTF-8)';
 my$DATA='/opt/loxberry/data/plugins/somfy_tahoma_connect';my$cfg=config::read_config()||{};my%st;if(open my$f,'<',"$DATA/status.cfg"){while(<$f>){chomp;my($k,$v)=split(/=/,$_,2);$st{$k}=$v if defined$k}close$f}my$dev=[];if(-f"$DATA/devices_cache.json"&&open my$f,'<',"$DATA/devices_cache.json"){local$/;eval{$dev=JSON::PP::decode_json(<$f>)};close$f}
-my$version='0.6.2';if(open my$pf,'<','/opt/loxberry/bin/plugins/somfy_tahoma_connect/plugin.cfg'){while(<$pf>){if(/^VERSION\s*=\s*(\S+)/){$version=$1;last}}close$pf}
+my$version=plugin_version();
 my$status=$st{RUN_STATUS}//'Noch kein Lauf';my$interval=$cfg->{INTERVAL}||15;my$next='Noch nicht berechenbar';if(($st{LAST_RUN_EPOCH}//'')=~/^\d+$/){$next=strftime('%Y-%m-%d %H:%M:%S',localtime($st{LAST_RUN_EPOCH}+$interval*60))}
 my%ucst;if(open my$uf,'<',"$DATA/udp_control_status.cfg"){while(<$uf>){chomp;my($k,$v)=split(/=/,$_,2);$ucst{$k}=$v if defined$k}close$uf}
 my%cats;my$selected=0;my$sel={};if(-f"$DATA/udp_selection.json"&&open my$s,'<',"$DATA/udp_selection.json"){local$/;eval{$sel=JSON::PP::decode_json(<$s>)};close$s}$selected=scalar grep{$sel->{$_}}keys%$sel;

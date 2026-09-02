@@ -1,7 +1,7 @@
 ====== Somfy TaHoma Connect ======
 
-**Status:** Beta / Community-Test  
-**Version:** 0.6.2  
+**Status:** Stable  
+**Version:** 0.6.4  
 **Minimum LoxBerry:** 4.0.0
 
 Somfy TaHoma Connect verbindet eine Somfy TaHoma Switch über die lokale Developer API mit LoxBerry und Loxone. Zustände werden lokal gelesen und per UDP an Loxone gesendet. Ab Version 0.6.2 können Loxone-Befehle zusätzlich direkt per UDP an das Plugin geschickt und lokal an TaHoma weitergeleitet werden.
@@ -262,7 +262,7 @@ Releases:
 
 ===== Version =====
 
-Aktueller Stand: **0.6.2**
+Aktuelle Version: **0.6.4**
 
 
 Hinweis ab Version 0.6.2: Bei **Erlaubter Sender** werden die in der LoxBerry-Grundkonfiguration hinterlegten Miniserver mit Name und IP direkt zur Auswahl angezeigt.
@@ -277,3 +277,38 @@ false / False -> 0
 ```
 
 Die Normalisierung erfolgt bereits beim Einlesen der TaHoma-Zustände.
+
+===== Reboot- und Sicherheitsverhalten ab Version 0.6.3 =====
+
+  * Der 1-Minuten-Cron überwacht Scheduler und UDP-Listener nach einem Neustart weiter.
+  * Veraltete PID-Dateien nach Crash/Reboot blockieren keinen Neustart.
+  * Parallel gestartete Worker/Listener werden durch Locks verhindert.
+  * Temporäre API-/Netzwerkprobleme werden erneut versucht; fehlgeschlagene Polling-Läufe werden nicht als erfolgreich gespeichert.
+  * UDP-Steuerbefehle werden weiterhin nur vom konfigurierten erlaubten Sender angenommen.
+  * Wenn das Plugin deaktiviert wird, wird auch der UDP-Steuerungslistener beendet.
+  * POST-Steuerbefehle werden aus Sicherheitsgründen nicht automatisch wiederholt, um doppelte Geräteaktionen zu vermeiden.
+
+
+
+===== Update auf 0.6.4 =====
+
+Version 0.6.4 konsolidiert die Sicherheits-, Reboot- und Konfigurationsverbesserungen der Teststände 0.6.3/0.6.4.
+
+  * Worker und UDP-Listener sind gegen parallele Starts abgesichert.
+  * Veraltete PID-Dateien blockieren nach Reboot oder Crash keinen Neustart.
+  * Der Minuten-Cron überwacht den UDP-Listener und startet ihn bei Bedarf erneut.
+  * Temporäre GET/API- und UDP-Netzwerkfehler werden begrenzt erneut versucht.
+  * Steuerbefehle per POST werden bewusst nicht automatisch wiederholt.
+  * Ältere Config-Dateinamen werden beim Update erkannt und migriert.
+  * Die Einstellungsseite verwendet sichere Defaults, wenn noch keine Konfiguration vorhanden ist.
+  * Versionsanzeigen in CGI-Seiten werden zentral aus ''plugin.cfg'' ermittelt.
+
+Vor einem Update empfiehlt sich wie üblich ein LoxBerry-Backup. Bestehende TaHoma-, Miniserver-, UDP- und Steuerungseinstellungen sollen beim normalen Update erhalten bleiben.
+
+===== Changelog 0.6.4 =====
+
+  * Reboot-/UDP-Robustheit verbessert
+  * FYTA-CGI-Regressionsfall im Release-Test abgesichert
+  * Konfigurationsmigration und Update-Sicherheit verbessert
+  * atomisches Schreiben der Plugin-Konfiguration
+  * zentrale Versionsanzeige ohne hardcodierte CGI-Versionen
